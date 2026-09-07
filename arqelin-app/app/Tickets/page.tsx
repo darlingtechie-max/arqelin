@@ -189,15 +189,15 @@ export default function TicketsPage() {
         </div>
 
         <div style={{ display: "grid", gap: "14px" }}>
-          {tickets.map((ticket) => {
-            const ticketLinks: Record<string, string> = {
-              "ARQ-1052": "/Tickets/ARQ-1052",
-              "ARQ-1043": "/Tickets/ARQ-1043",
-            };
-
-            const href = ticketLinks[ticket.id];
-
-            const card = (
+          {tickets.map((ticket) => (
+            <Link
+              key={ticket.id}
+              href={`/Tickets/${ticket.id}`}
+              style={{
+                textDecoration: "none",
+                color: "inherit",
+              }}
+            >
               <article
                 style={{
                   background: "#FFFFFF",
@@ -275,29 +275,8 @@ export default function TicketsPage() {
                   </span>
                 </div>
               </article>
-            );
-
-            if (href) {
-              return (
-                <Link
-                  key={ticket.id}
-                  href={href}
-                  style={{
-                    textDecoration: "none",
-                    color: "inherit",
-                  }}
-                >
-                  {card}
-                </Link>
-              );
-            }
-
-            return (
-              <div key={ticket.id}>
-                {card}
-              </div>
-            );
-          })}
+            </Link>
+          ))}
         </div>
       </section>
     </main>
