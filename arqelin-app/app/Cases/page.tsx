@@ -14,7 +14,8 @@ const cases: {
 }[] = [
   {
     id: "ARQ-C2042",
-    subject: "Delivery arrived with a missing item requiring follow-through",
+    subject:
+      "Delivery arrived with a missing item requiring follow-through",
     customer: "Ada Okafor",
     priority: "Urgent",
     status: "Needs Attention",
@@ -24,7 +25,8 @@ const cases: {
   },
   {
     id: "ARQ-C2038",
-    subject: "Account update requiring specialist review",
+    subject:
+      "Account update requiring specialist review",
     customer: "Michael Brown",
     priority: "High",
     status: "In Progress",
@@ -34,7 +36,8 @@ const cases: {
   },
   {
     id: "ARQ-C2031",
-    subject: "Repeated billing issue requiring investigation",
+    subject:
+      "Repeated billing issue requiring investigation",
     customer: "Ada Okafor",
     priority: "Medium",
     status: "Pending",
@@ -44,7 +47,8 @@ const cases: {
   },
   {
     id: "ARQ-C2027",
-    subject: "Subscription cancellation follow-through",
+    subject:
+      "Subscription cancellation follow-through",
     customer: "James Wilson",
     priority: "Low",
     status: "Resolved",
@@ -55,11 +59,13 @@ const cases: {
 ];
 
 const activeCases = cases.filter(
-  (caseItem) => caseItem.status !== "Resolved"
+  (caseItem) =>
+    caseItem.status !== "Resolved"
 );
 
 const resolvedCases = cases.filter(
-  (caseItem) => caseItem.status === "Resolved"
+  (caseItem) =>
+    caseItem.status === "Resolved"
 );
 
 function StatusBadge({
@@ -126,99 +132,97 @@ function CaseCard({
 }: {
   caseItem: (typeof cases)[number];
 }) {
-  const isClickable = caseItem.id === "ARQ-C2042";
-
-  const card = (
-    <article
-      style={{
-        background: "#FFFFFF",
-        padding: "20px",
-        borderRadius: "12px",
-        border: "1px solid #E4E1D8",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: "20px",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ maxWidth: "650px" }}>
-          <small style={{ color: "#7A8494" }}>
-            {caseItem.id}
-          </small>
-
-          <h3
-            style={{
-              marginTop: "6px",
-              marginBottom: "8px",
-            }}
-          >
-            {caseItem.subject}
-          </h3>
-
-          <p
-            style={{
-              color: "#5B6472",
-              marginBottom: 0,
-            }}
-          >
-            Customer: {caseItem.customer}
-          </p>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gap: "8px",
-            minWidth: "150px",
-          }}
-        >
-          <PriorityBadge priority={caseItem.priority} />
-
-          <StatusBadge
-            label={caseItem.status}
-            color={caseItem.statusColor}
-          />
-        </div>
-      </div>
-
-      <div
-        style={{
-          borderTop: "1px solid #E4E1D8",
-          marginTop: "18px",
-          paddingTop: "14px",
-          display: "flex",
-          gap: "24px",
-          flexWrap: "wrap",
-          color: "#5B6472",
-          fontSize: "14px",
-        }}
-      >
-        <span>Owner: {caseItem.owner}</span>
-
-        <span>
-          Last activity: {caseItem.activity}
-        </span>
-      </div>
-    </article>
-  );
-
-  if (!isClickable) {
-    return card;
-  }
-
   return (
     <Link
-      href="/Cases/ARQ-C2042"
+      href={`/Cases/${caseItem.id}`}
       style={{
         textDecoration: "none",
         color: "inherit",
       }}
     >
-      {card}
+      <article
+        style={{
+          background: "#FFFFFF",
+          padding: "20px",
+          borderRadius: "12px",
+          border: "1px solid #E4E1D8",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "20px",
+            flexWrap: "wrap",
+          }}
+        >
+          <div style={{ maxWidth: "650px" }}>
+            <small
+              style={{
+                color: "#7A8494",
+              }}
+            >
+              {caseItem.id}
+            </small>
+
+            <h3
+              style={{
+                marginTop: "6px",
+                marginBottom: "8px",
+              }}
+            >
+              {caseItem.subject}
+            </h3>
+
+            <p
+              style={{
+                color: "#5B6472",
+                marginBottom: 0,
+              }}
+            >
+              Customer: {caseItem.customer}
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gap: "8px",
+              minWidth: "150px",
+            }}
+          >
+            <PriorityBadge
+              priority={caseItem.priority}
+            />
+
+            <StatusBadge
+              label={caseItem.status}
+              color={caseItem.statusColor}
+            />
+          </div>
+        </div>
+
+        <div
+          style={{
+            borderTop: "1px solid #E4E1D8",
+            marginTop: "18px",
+            paddingTop: "14px",
+            display: "flex",
+            gap: "24px",
+            flexWrap: "wrap",
+            color: "#5B6472",
+            fontSize: "14px",
+          }}
+        >
+          <span>
+            Owner: {caseItem.owner}
+          </span>
+
+          <span>
+            Last activity: {caseItem.activity}
+          </span>
+        </div>
+      </article>
     </Link>
   );
 }
@@ -248,23 +252,48 @@ export default function CasesPage() {
       <h1>Cases</h1>
 
       <p style={{ color: "#5B6472" }}>
-        Manage customer issues that require investigation, ownership,
-        coordination, or follow-through.
+        Manage customer issues that require
+        investigation, ownership, coordination,
+        or follow-through.
       </p>
 
       <section
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+          gridTemplateColumns:
+            "repeat(5, minmax(0, 1fr))",
           gap: "14px",
           margin: "28px 0",
         }}
       >
-        <Stat number="12" label="Active cases" />
-        <Stat number="4" label="Needs attention" color="#D9534F" />
-        <Stat number="5" label="In progress" color="#2F80ED" />
-        <Stat number="2" label="Pending" color="#E0A800" />
-        <Stat number="1" label="Resolved today" color="#27AE60" />
+        <Stat
+          number="12"
+          label="Active cases"
+        />
+
+        <Stat
+          number="4"
+          label="Needs attention"
+          color="#D9534F"
+        />
+
+        <Stat
+          number="5"
+          label="In progress"
+          color="#2F80ED"
+        />
+
+        <Stat
+          number="2"
+          label="Pending"
+          color="#E0A800"
+        />
+
+        <Stat
+          number="1"
+          label="Resolved today"
+          color="#27AE60"
+        />
       </section>
 
       <section>
@@ -279,12 +308,22 @@ export default function CasesPage() {
           }}
         >
           <div>
-            <h2 style={{ marginBottom: "5px" }}>
+            <h2
+              style={{
+                marginBottom: "5px",
+              }}
+            >
               Active cases
             </h2>
 
-            <p style={{ color: "#5B6472", marginTop: 0 }}>
-              Issues requiring structured follow-through.
+            <p
+              style={{
+                color: "#5B6472",
+                marginTop: 0,
+              }}
+            >
+              Issues requiring structured
+              follow-through.
             </p>
           </div>
 
@@ -304,7 +343,12 @@ export default function CasesPage() {
           </Link>
         </div>
 
-        <div style={{ display: "grid", gap: "14px" }}>
+        <div
+          style={{
+            display: "grid",
+            gap: "14px",
+          }}
+        >
           {activeCases.map((caseItem) => (
             <CaseCard
               key={caseItem.id}
@@ -315,18 +359,41 @@ export default function CasesPage() {
       </section>
 
       {resolvedCases.length > 0 && (
-        <section style={{ marginTop: "36px" }}>
-          <div style={{ marginBottom: "18px" }}>
-            <h2 style={{ marginBottom: "5px" }}>
+        <section
+          style={{
+            marginTop: "36px",
+          }}
+        >
+          <div
+            style={{
+              marginBottom: "18px",
+            }}
+          >
+            <h2
+              style={{
+                marginBottom: "5px",
+              }}
+            >
               Resolved cases
             </h2>
 
-            <p style={{ color: "#5B6472", marginTop: 0 }}>
-              Cases that have completed their required follow-through.
+            <p
+              style={{
+                color: "#5B6472",
+                marginTop: 0,
+              }}
+            >
+              Cases that have completed their
+              required follow-through.
             </p>
           </div>
 
-          <div style={{ display: "grid", gap: "14px" }}>
+          <div
+            style={{
+              display: "grid",
+              gap: "14px",
+            }}
+          >
             {resolvedCases.map((caseItem) => (
               <CaseCard
                 key={caseItem.id}
