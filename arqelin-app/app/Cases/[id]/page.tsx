@@ -3,105 +3,7 @@
 import Link from "next/link";
 import { use, useState } from "react";
 import PriorityBadge from "@/components/PriorityBadge";
-
-const cases = [
-  {
-    id: "ARQ-C2042",
-    subject: "Delivery arrived with a missing item requiring follow-through",
-    customer: "Ada Okafor",
-    email: "ada@example.com",
-    priority: "Urgent" as const,
-    status: "Needs Attention",
-    category: "Delivery",
-    owner: "Unassigned",
-    linkedTicket: "ARQ-1043",
-    tags: ["delivery", "follow-up", "urgent"],
-    activities: [
-      {
-        person: "Ada Okafor",
-        text: "My delivery arrived, but one item is missing.",
-        time: "10:12 AM",
-      },
-      {
-        person: "Support Team",
-        text: "We're checking the delivery details and will follow up.",
-        time: "10:24 AM",
-      },
-    ],
-  },
-  {
-    id: "ARQ-C2038",
-    subject: "Account update requiring specialist review",
-    customer: "Michael Brown",
-    email: "michael@example.com",
-    priority: "High" as const,
-    status: "In Progress",
-    category: "Account",
-    owner: "Daniel",
-    linkedTicket: "ARQ-1048",
-    tags: ["account", "specialist-review"],
-    activities: [
-      {
-        person: "Michael Brown",
-        text: "I'm unable to update my account information.",
-        time: "9:40 AM",
-      },
-      {
-        person: "Daniel",
-        text: "We're reviewing the account settings.",
-        time: "9:55 AM",
-      },
-    ],
-  },
-  {
-    id: "ARQ-C2031",
-    subject: "Repeated billing issue requiring investigation",
-    customer: "Ada Okafor",
-    email: "ada@example.com",
-    priority: "Medium" as const,
-    status: "Pending",
-    category: "Billing & Payments",
-    owner: "Grace",
-    linkedTicket: "ARQ-1052",
-    tags: ["billing", "investigation"],
-    activities: [
-      {
-        person: "Ada Okafor",
-        text: "I've experienced the same billing issue more than once.",
-        time: "9:10 AM",
-      },
-      {
-        person: "Grace",
-        text: "We're investigating the previous billing records.",
-        time: "9:30 AM",
-      },
-    ],
-  },
-  {
-    id: "ARQ-C2027",
-    subject: "Subscription cancellation follow-through",
-    customer: "James Wilson",
-    email: "james@example.com",
-    priority: "Low" as const,
-    status: "Resolved",
-    category: "Subscription",
-    owner: "Daniel",
-    linkedTicket: "ARQ-1039",
-    tags: ["subscription", "cancellation"],
-    activities: [
-      {
-        person: "James Wilson",
-        text: "I wanted to confirm my subscription cancellation.",
-        time: "Yesterday",
-      },
-      {
-        person: "Daniel",
-        text: "The cancellation has been confirmed successfully.",
-        time: "Yesterday",
-      },
-    ],
-  },
-];
+import { cases } from "@/lib/cases";
 
 export default function CaseDetailsPage({
   params,
@@ -110,7 +12,9 @@ export default function CaseDetailsPage({
 }) {
   const { id } = use(params);
 
-  const caseItem = cases.find((item) => item.id === id);
+  const caseItem = cases.find(
+    (item) => item.id === id
+  );
 
   const [update, setUpdate] = useState("");
   const [activities, setActivities] = useState(
@@ -122,7 +26,10 @@ export default function CaseDetailsPage({
       <main style={{ padding: "28px" }}>
         <h1>Case not found</h1>
 
-        <Link href="/Cases" style={{ color: "#F2994A" }}>
+        <Link
+          href="/Cases"
+          style={{ color: "#F2994A" }}
+        >
           ← Back to Cases
         </Link>
       </main>
@@ -199,7 +106,9 @@ export default function CaseDetailsPage({
             marginTop: "18px",
           }}
         >
-          <PriorityBadge priority={caseItem.priority} />
+          <PriorityBadge
+            priority={caseItem.priority}
+          />
 
           <strong>{caseItem.status}</strong>
         </div>
