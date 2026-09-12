@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import PriorityBadge from "@/components/PriorityBadge";
 import { tickets } from "@/lib/tickets";
+import { cases } from "@/lib/cases";
+import {
+  convertTicketToCase,
+  getConvertedCaseId,
+} from "@/lib/caseConversion";
 
 export default function TicketDetailsPage({
   params,
@@ -20,6 +25,16 @@ export default function TicketDetailsPage({
   const [activities, setActivities] = useState(
     ticket?.activities ?? []
   );
+  const [convertedCaseId, setConvertedCaseId] =
+    useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!ticket) return;
+
+    setConvertedCaseId(
+      getConvertedCaseId(ticket.id)
+    );
+  }, [ticket]);
 
   if (!ticket) {
     return (
@@ -36,8 +51,11 @@ export default function TicketDetailsPage({
     );
   }
 
+  const currentTicket = ticket;
+  const isConverted = Boolean(convertedCaseId);
+
   function sendReply() {
-    if (!reply.trim()) {
+    if (!reply.trim() || isConverted) {
       return;
     }
 
@@ -54,6 +72,25 @@ export default function TicketDetailsPage({
     ]);
 
     setReply("");
+  }
+
+  function handleConvertToCase() {
+    const newCase = convertTicketToCase(
+      {
+        id: currentTicket.id,
+        subject: currentTicket.subject,
+        customer: currentTicket.customer,
+        email: currentTicket.email,
+        priority: currentTicket.priority,
+        category: currentTicket.category,
+        team: currentTicket.team,
+        tags: currentTicket.tags,
+        activities,
+      },
+      cases
+    );
+
+    setConvertedCaseId(newCase.id);
   }
 
   return (
@@ -82,23 +119,108 @@ export default function TicketDetailsPage({
           fontWeight: "bold",
         }}
       >
-        TICKET {ticket.id}
+        TICKET {currentTicket.id}
       </p>
 
-      <h1>{ticket.subject}</h1>
+      <h1>{currentTicket.subject}</h1>
 
       <PriorityBadge
-        priority={ticket.priority}
+        priority={currentTicket.priority}
       />
 
       <p
         style={{
-          color: ticket.statusColor,
+          color: currentTicket.statusColor,
           fontWeight: "bold",
         }}
       >
-        ● {ticket.status}
+        ● {currentTicket.status}
       </p>
+
+      {isConverted ? (
+        <section
+          style={{
+            background: "#F1F8F4",
+            border: "1px solid #27AE60",
+            padding: "18px",
+            borderRadius: "12px",
+            marginTop: "20px",
+          }}
+        >
+          <p
+            style={{
+              color: "#27AE60",
+              fontWeight: "bold",
+              marginTop: 0,
+            }}
+          >
+            ✓ Converted to Case
+          </p>
+
+          <p style={{ color: "#5B6472" }}>
+            This Ticket is now an audit/history
+            record. Active work should continue in
+            the Case.
+          </p>
+
+          <Link
+            href={`/Cases/${convertedCaseId}`}
+            style={{
+              display: "inline-block",
+              background: "#27AE60",
+              color: "#FFFFFF",
+              textDecoration: "none",
+              padding: "10px 16px",
+              borderRadius: "8px",
+              fontWeight: "bold",
+            }}
+          >
+            Open Case {convertedCaseId} →
+          </Link>
+        </section>
+      ) : (
+        <section
+          style={{
+            background: "#FFF8EF",
+            border: "1px solid #F2994A",
+            padding: "18px",
+            borderRadius: "12px",
+            marginTop: "20px",
+          }}
+        >
+          <p
+            style={{
+              color: "#F2994A",
+              fontWeight: "bold",
+              marginTop: 0,
+            }}
+          >
+            Arqelin AI · Case recommendation
+          </p>
+
+          <p style={{ color: "#5B6472" }}>
+            If this issue requires investigation,
+            ownership, coordination, or
+            follow-through, convert it into a Case.
+          </p>
+
+          <button
+            type="button"
+            onClick={handleConvertToCase}
+            style={{
+              background: "#F2994A",
+              color: "#FFFFFF",
+              border: "none",
+              padding: "12px 18px",
+              borderRadius: "8px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Convert to Case
+          </button>
+        </section>
+      )}
 
       <section
         style={{
@@ -110,69 +232,78 @@ export default function TicketDetailsPage({
       >
         <h2>Conversation</h2>
 
-        {activities.map(
-          (activity, index) => (
-            <div key={index}>
-              <strong>
-                {activity.person}
-              </strong>
+        {activities.map((activity, index) => (
+          <div key={index}>
+            <strong>{activity.person}</strong>
 
-              <small>
-                {" "}· {activity.time}
-              </small>
+            <small>
+              {" "}· {activity.time}
+            </small>
 
-              <p>{activity.text}</p>
+            <p>{activity.text}</p>
 
-              <hr
-                style={{
-                  border: 0,
-                  borderTop:
-                    "1px solid #E4E1D8",
-                }}
-              />
-            </div>
-          )
-        )}
+            <hr
+              style={{
+                border: 0,
+                borderTop: "1px solid #E4E1D8",
+              }}
+            />
+          </div>
+        ))}
 
-        <div style={{ marginTop: "20px" }}>
-          <textarea
-            value={reply}
-            onChange={(event) =>
-              setReply(event.target.value)
-            }
-            placeholder="Write a reply to the customer..."
-            rows={4}
+        {isConverted ? (
+          <div
             style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "12px",
+              background: "#F7F5F0",
+              padding: "14px",
               borderRadius: "8px",
-              border:
-                "1px solid #D8D4CA",
-              fontFamily:
-                "Arial, sans-serif",
-              fontSize: "14px",
-              resize: "vertical",
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={sendReply}
-            style={{
-              marginTop: "10px",
-              background: "#F2994A",
-              color: "#FFFFFF",
-              border: "none",
-              padding: "12px 18px",
-              borderRadius: "8px",
-              fontWeight: "bold",
-              cursor: "pointer",
+              color: "#5B6472",
+              marginTop: "20px",
             }}
           >
-            Send Reply
-          </button>
-        </div>
+            Replies are locked because this
+            Ticket has been converted to Case{" "}
+            {convertedCaseId}.
+          </div>
+        ) : (
+          <div style={{ marginTop: "20px" }}>
+            <textarea
+              value={reply}
+              onChange={(event) =>
+                setReply(event.target.value)
+              }
+              placeholder="Write a reply to the customer..."
+              rows={4}
+              style={{
+                width: "100%",
+                boxSizing: "border-box",
+                padding: "12px",
+                borderRadius: "8px",
+                border: "1px solid #D8D4CA",
+                fontFamily: "Arial, sans-serif",
+                fontSize: "14px",
+                resize: "vertical",
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={sendReply}
+              style={{
+                marginTop: "10px",
+                background: "#F2994A",
+                color: "#FFFFFF",
+                border: "none",
+                padding: "12px 18px",
+                borderRadius: "8px",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              Send Reply
+            </button>
+          </div>
+        )}
       </section>
 
       <section
@@ -187,27 +318,27 @@ export default function TicketDetailsPage({
 
         <p>
           <strong>Customer:</strong>{" "}
-          {ticket.customer}
+          {currentTicket.customer}
         </p>
 
         <p>
           <strong>Email:</strong>{" "}
-          {ticket.email}
+          {currentTicket.email}
         </p>
 
         <p>
           <strong>Category:</strong>{" "}
-          {ticket.category}
+          {currentTicket.category}
         </p>
 
         <p>
           <strong>Agent:</strong>{" "}
-          {ticket.agent}
+          {currentTicket.agent}
         </p>
 
         <p>
           <strong>Team:</strong>{" "}
-          {ticket.team}
+          {currentTicket.team}
         </p>
 
         <div style={{ marginTop: "18px" }}>
@@ -221,7 +352,7 @@ export default function TicketDetailsPage({
               marginTop: "10px",
             }}
           >
-            {ticket.tags.map((tag) => (
+            {currentTicket.tags.map((tag) => (
               <span
                 key={tag}
                 style={{

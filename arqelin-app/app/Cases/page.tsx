@@ -1,8 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import PriorityBadge from "@/components/PriorityBadge";
 import type { Priority } from "@/lib/priority";
+import { cases as seedCases } from "@/lib/cases";
+import {
+  getAllCases,
+  type CaseItem,
+} from "@/lib/caseConversion";
 
-const cases: {
+type DisplayCase = {
   id: string;
   subject: string;
   customer: string;
@@ -11,62 +19,54 @@ const cases: {
   statusColor: string;
   owner: string;
   activity: string;
-}[] = [
-  {
-    id: "ARQ-C2042",
-    subject:
-      "Delivery arrived with a missing item requiring follow-through",
-    customer: "Ada Okafor",
-    priority: "Urgent",
-    status: "Needs Attention",
-    statusColor: "#D9534F",
-    owner: "Unassigned",
-    activity: "10 minutes ago",
-  },
-  {
-    id: "ARQ-C2038",
-    subject:
-      "Account update requiring specialist review",
-    customer: "Michael Brown",
-    priority: "High",
-    status: "In Progress",
-    statusColor: "#2F80ED",
-    owner: "Daniel",
-    activity: "35 minutes ago",
-  },
-  {
-    id: "ARQ-C2031",
-    subject:
-      "Repeated billing issue requiring investigation",
-    customer: "Ada Okafor",
-    priority: "Medium",
-    status: "Pending",
-    statusColor: "#E0A800",
-    owner: "Grace",
-    activity: "1 hour ago",
-  },
-  {
-    id: "ARQ-C2027",
-    subject:
-      "Subscription cancellation follow-through",
-    customer: "James Wilson",
-    priority: "Low",
-    status: "Resolved",
-    statusColor: "#27AE60",
-    owner: "Daniel",
-    activity: "Yesterday",
-  },
-];
+};
 
-const activeCases = cases.filter(
-  (caseItem) =>
-    caseItem.status !== "Resolved"
-);
+const seedDisplayCases: DisplayCase[] =
+  seedCases.map((caseItem) => ({
+    id: caseItem.id,
+    subject: caseItem.subject,
+    customer: caseItem.customer,
+    priority: caseItem.priority,
+    status: caseItem.status,
+    statusColor:
+      caseItem.status === "Resolved"
+        ? "#27AE60"
+        : caseItem.status === "In Progress"
+        ? "#2F80ED"
+        : caseItem.status === "Pending"
+        ? "#E0A800"
+        : "#D9534F",
+    owner: caseItem.owner,
+    activity:
+      caseItem.activities[
+        caseItem.activities.length - 1
+      ]?.time || "Recently",
+  }));
 
-const resolvedCases = cases.filter(
-  (caseItem) =>
-    caseItem.status === "Resolved"
-);
+function toDisplayCase(
+  caseItem: CaseItem
+): DisplayCase {
+  return {
+    id: caseItem.id,
+    subject: caseItem.subject,
+    customer: caseItem.customer,
+    priority: caseItem.priority,
+    status: caseItem.status,
+    statusColor:
+      caseItem.status === "Resolved"
+        ? "#27AE60"
+        : caseItem.status === "In Progress"
+        ? "#2F80ED"
+        : caseItem.status === "Pending"
+        ? "#E0A800"
+        : "#D9534F",
+    owner: caseItem.owner,
+    activity:
+      caseItem.activities[
+        caseItem.activities.length - 1
+      ]?.time || "Recently",
+  };
+}
 
 function StatusBadge({
   label,
@@ -130,7 +130,7 @@ function Stat({
 function CaseCard({
   caseItem,
 }: {
-  caseItem: (typeof cases)[number];
+  caseItem: DisplayCase;
 }) {
   return (
     <Link
@@ -228,6 +228,29 @@ function CaseCard({
 }
 
 export default function CasesPage() {
+  const [allCases, setAllCases] =
+    useState<DisplayCase[]>(seedDisplayCases);
+
+  useEffect(() => {
+    const combinedCases = getAllCases(
+      seedCases as CaseItem[]
+    );
+
+    setAllCases(
+      combinedCases.map(toDisplayCase)
+    );
+  }, []);
+
+  const activeCases = allCases.filter(
+    (caseItem) =>
+      caseItem.status !== "Resolved"
+  );
+
+  const resolvedCases = allCases.filter(
+    (caseItem) =>
+      caseItem.status === "Resolved"
+  );
+
   return (
     <main
       style={{
@@ -267,31 +290,48 @@ export default function CasesPage() {
         }}
       >
         <Stat
-          number="12"
+          number={String(activeCases.length)}
           label="Active cases"
         />
 
         <Stat
-          number="4"
+          number={String(
+            activeCases.filter(
+              (item) =>
+                item.status === "Needs Attention"
+            ).length
+          )}
           label="Needs attention"
           color="#D9534F"
         />
 
         <Stat
-          number="5"
+          number={String(
+            activeCases.filter(
+              (item) =>
+                item.status === "In Progress"
+            ).length
+          )}
           label="In progress"
           color="#2F80ED"
         />
 
         <Stat
-          number="2"
+          number={String(
+            activeCases.filter(
+              (item) =>
+                item.status === "Pending"
+            ).length
+          )}
           label="Pending"
           color="#E0A800"
         />
 
         <Stat
-          number="1"
-          label="Resolved today"
+          number={String(
+            resolvedCases.length
+          )}
+          label="Resolved"
           color="#27AE60"
         />
       </section>

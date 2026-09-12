@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import PriorityBadge from "@/components/PriorityBadge";
 import { cases } from "@/lib/cases";
+import {
+  getCaseById,
+  type CaseItem,
+} from "@/lib/caseConversion";
 
 export default function CaseDetailsPage({
   params,
@@ -12,14 +16,23 @@ export default function CaseDetailsPage({
 }) {
   const { id } = use(params);
 
-  const caseItem = cases.find(
-    (item) => item.id === id
-  );
+  const [caseItem, setCaseItem] =
+    useState<CaseItem | undefined>(undefined);
 
   const [update, setUpdate] = useState("");
-  const [activities, setActivities] = useState(
-    caseItem?.activities ?? []
-  );
+  const [activities, setActivities] = useState<
+    CaseItem["activities"]
+  >([]);
+
+  useEffect(() => {
+    const foundCase = getCaseById(
+      id,
+      cases as CaseItem[]
+    );
+
+    setCaseItem(foundCase);
+    setActivities(foundCase?.activities ?? []);
+  }, [id]);
 
   if (!caseItem) {
     return (
