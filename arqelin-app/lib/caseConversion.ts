@@ -20,6 +20,12 @@ export type CaseItem = {
   linkedTicket: string;
   tags: string[];
   activities: Activity[];
+    promise?: {
+          nextAction: string;
+              owner: string;
+                  deadline: string;
+                      status: "Pending" | "Completed" | "Overdue";
+                        };
 };
 
 export type TicketLike = {

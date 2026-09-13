@@ -6,6 +6,13 @@ export type CaseActivity = {
       time: string;
       };
 
+      export type CasePromise = {
+          nextAction: string;
+            owner: string;
+              deadline: string;
+                status: "Pending" | "Completed" | "Overdue";
+                };
+
       export type Case = {
         id: string;
           subject: string;
