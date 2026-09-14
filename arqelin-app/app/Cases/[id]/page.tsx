@@ -8,10 +8,6 @@ import {
   getCaseById,
   type CaseItem,
 } from "@/lib/caseConversion";
-import {
-  readLocal,
-  writeLocal,
-} from "@/lib/localStorage";
 
 type PromiseStatus =
   | "Pending"
@@ -38,48 +34,71 @@ export default function CaseDetailsPage({
     useState<CaseItem | undefined>();
 
   const [update, setUpdate] = useState("");
+
   const [activities, setActivities] =
     useState<CaseItem["activities"]>([]);
 
   const [promise, setPromise] =
     useState<CasePromise | null>(null);
 
-  const [nextAction, setNextAction] = useState("");
+  const [nextAction, setNextAction] =
+    useState("");
+
   const [promiseOwner, setPromiseOwner] =
     useState("");
-  const [deadline, setDeadline] = useState("");
-  const [promiseStatus, setPromiseStatus] =
-    useState<PromiseStatus>("Pending");
+
+  const [deadline, setDeadline] =
+    useState("");
 
   useEffect(() => {
-    const found = getCaseById(
+    const foundCase = getCaseById(
       id,
       cases as CaseItem[]
     );
 
-    setCaseItem(found);
-    setActivities(found?.activities ?? []);
+    setCaseItem(foundCase);
+    setActivities(
+      foundCase?.activities ?? []
+    );
 
-    const saved = readLocal<
-      Record<string, CasePromise>
-    >(PROMISES_KEY, {});
+    const stored =
+      window.localStorage.getItem(
+        PROMISES_KEY
+      );
 
-    if (saved[id]) {
-      setPromise(saved[id]);
-      setNextAction(saved[id].nextAction);
-      setPromiseOwner(saved[id].owner);
-      setDeadline(saved[id].deadline);
-      setPromiseStatus(saved[id].status);
+    if (stored) {
+      try {
+        const saved =
+          JSON.parse(stored) as Record<
+            string,
+            CasePromise
+          >;
+
+        if (saved[id]) {
+          setPromise(saved[id]);
+        }
+      } catch {
+        window.localStorage.removeItem(
+          PROMISES_KEY
+        );
+      }
     }
   }, [id]);
 
   if (!caseItem) {
     return (
-      <main style={{ padding: "28px" }}>
+      <main
+        style={{
+          padding: "28px",
+        }}
+      >
         <h1>Case not found</h1>
+
         <Link
           href="/Cases"
-          style={{ color: "#F2994A" }}
+          style={{
+            color: "#F2994A",
+          }}
         >
           ← Back to Cases
         </Link>
@@ -90,15 +109,18 @@ export default function CaseDetailsPage({
   function addUpdate() {
     if (!update.trim()) return;
 
-    setActivities([
-      ...activities,
+    setActivities((current) => [
+      ...current,
       {
         person: "Support Team",
         text: update.trim(),
-        time: new Date().toLocaleTimeString([], {
-          hour: "numeric",
-          minute: "2-digit",
-        }),
+        time: new Date().toLocaleTimeString(
+          [],
+          {
+            hour: "numeric",
+            minute: "2-digit",
+          }
+        ),
       },
     ]);
 
@@ -118,38 +140,73 @@ export default function CaseDetailsPage({
       nextAction: nextAction.trim(),
       owner: promiseOwner.trim(),
       deadline,
-      status: promiseStatus,
+      status: "Pending",
     };
 
-    const saved = readLocal<
-      Record<string, CasePromise>
-    >(PROMISES_KEY, {});
+    const stored =
+      window.localStorage.getItem(
+        PROMISES_KEY
+      );
+
+    let saved: Record<
+      string,
+      CasePromise
+    > = {};
+
+    if (stored) {
+      try {
+        saved = JSON.parse(stored);
+      } catch {
+        saved = {};
+      }
+    }
 
     saved[id] = newPromise;
 
-    writeLocal(PROMISES_KEY, saved);
+    window.localStorage.setItem(
+      PROMISES_KEY,
+      JSON.stringify(saved)
+    );
+
     setPromise(newPromise);
   }
 
-  function changePromiseStatus(
-    status: PromiseStatus
+  function updatePromiseStatus(
+    newStatus: PromiseStatus
   ) {
     if (!promise) return;
 
-    const updated = {
+    const updatedPromise: CasePromise = {
       ...promise,
-      status,
+      status: newStatus,
     };
 
-    const saved = readLocal<
-      Record<string, CasePromise>
-    >(PROMISES_KEY, {});
+    const stored =
+      window.localStorage.getItem(
+        PROMISES_KEY
+      );
 
-    saved[id] = updated;
+    let saved: Record<
+      string,
+      CasePromise
+    > = {};
 
-    writeLocal(PROMISES_KEY, saved);
-    setPromise(updated);
-    setPromiseStatus(status);
+    if (stored) {
+      try {
+        saved = JSON.parse(stored);
+      } catch {
+        saved = {};
+      }
+    }
+
+    saved[id] = updatedPromise;
+
+    window.localStorage.setItem(
+      PROMISES_KEY,
+      JSON.stringify(saved)
+    );
+
+    setPromise(updatedPromise);
   }
 
   return (
@@ -160,6 +217,7 @@ export default function CaseDetailsPage({
         color: "#17233D",
         padding: "28px",
         fontFamily: "Arial, sans-serif",
+        boxSizing: "border-box",
       }}
     >
       <Link
@@ -176,29 +234,46 @@ export default function CaseDetailsPage({
       <section
         style={{
           marginTop: "24px",
-          background: "#FFF",
+          background: "#FFFFFF",
           padding: "24px",
           borderRadius: "12px",
           border: "1px solid #E4E1D8",
         }}
       >
-        <small style={{ color: "#7A8494" }}>
+        <small
+          style={{
+            color: "#7A8494",
+          }}
+        >
           {caseItem.id}
         </small>
 
         <h1>{caseItem.subject}</h1>
 
-        <p style={{ color: "#5B6472" }}>
+        <p
+          style={{
+            color: "#5B6472",
+          }}
+        >
           Customer: {caseItem.customer}
         </p>
 
-        <PriorityBadge
-          priority={caseItem.priority}
-        />
+        <div
+          style={{
+            display: "flex",
+            gap: "14px",
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <PriorityBadge
+            priority={caseItem.priority}
+          />
 
-        <strong style={{ marginLeft: "14px" }}>
-          {caseItem.status}
-        </strong>
+          <strong>
+            {caseItem.status}
+          </strong>
+        </div>
       </section>
 
       <section
@@ -212,7 +287,7 @@ export default function CaseDetailsPage({
       >
         <div
           style={{
-            background: "#FFF",
+            background: "#FFFFFF",
             padding: "20px",
             borderRadius: "12px",
             border: "1px solid #E4E1D8",
@@ -241,10 +316,14 @@ export default function CaseDetailsPage({
           </p>
 
           <p>
-            <strong>Linked Ticket:</strong>{" "}
+            <strong>
+              Linked Ticket:
+            </strong>{" "}
             <Link
               href={`/Tickets/${caseItem.linkedTicket}`}
-              style={{ color: "#F2994A" }}
+              style={{
+                color: "#F2994A",
+              }}
             >
               {caseItem.linkedTicket}
             </Link>
@@ -253,7 +332,7 @@ export default function CaseDetailsPage({
 
         <div
           style={{
-            background: "#FFF",
+            background: "#FFFFFF",
             padding: "20px",
             borderRadius: "12px",
             border: "1px solid #E4E1D8",
@@ -293,115 +372,183 @@ export default function CaseDetailsPage({
         {promise ? (
           <>
             <p>
-              <strong>Next action:</strong>{" "}
+              <strong>
+                Next action:
+              </strong>{" "}
               {promise.nextAction}
             </p>
 
             <p>
-              <strong>Owner:</strong>{" "}
+              <strong>
+                Owner:
+              </strong>{" "}
               {promise.owner}
             </p>
 
             <p>
-              <strong>Deadline:</strong>{" "}
+              <strong>
+                Deadline:
+              </strong>{" "}
               {promise.deadline}
             </p>
 
             <p>
-              <strong>Status:</strong>{" "}
+              <strong>
+                Status:
+              </strong>{" "}
               {promise.status}
             </p>
 
-            <button
-              onClick={() =>
-                changePromiseStatus("Completed")
-              }
-              style={{
-                background: "#27AE60",
-                color: "#FFF",
-                border: "none",
-                padding: "10px 14px",
-                borderRadius: "8px",
-                fontWeight: "bold",
-                marginRight: "8px",
-              }}
-            >
-              Mark Completed
-            </button>
+            {promise.status !==
+              "Completed" && (
+              <button
+                type="button"
+                onClick={() =>
+                  updatePromiseStatus(
+                    "Completed"
+                  )
+                }
+                style={{
+                  background:
+                    "#27AE60",
+                  color: "#FFFFFF",
+                  border: "none",
+                  padding:
+                    "10px 14px",
+                  borderRadius:
+                    "8px",
+                  fontWeight:
+                    "bold",
+                  marginRight:
+                    "8px",
+                  cursor:
+                    "pointer",
+                }}
+              >
+                Mark Completed
+              </button>
+            )}
 
-            <button
-              onClick={() =>
-                changePromiseStatus("Overdue")
-              }
-              style={{
-                background: "#D9534F",
-                color: "#FFF",
-                border: "none",
-                padding: "10px 14px",
-                borderRadius: "8px",
-                fontWeight: "bold",
-              }}
-            >
-              Mark Overdue
-            </button>
+            {promise.status !==
+              "Overdue" && (
+              <button
+                type="button"
+                onClick={() =>
+                  updatePromiseStatus(
+                    "Overdue"
+                  )
+                }
+                style={{
+                  background:
+                    "#D9534F",
+                  color: "#FFFFFF",
+                  border: "none",
+                  padding:
+                    "10px 14px",
+                  borderRadius:
+                    "8px",
+                  fontWeight:
+                    "bold",
+                  cursor:
+                    "pointer",
+                }}
+              >
+                Mark Overdue
+              </button>
+            )}
           </>
         ) : (
           <>
-            <p style={{ color: "#5B6472" }}>
+            <p
+              style={{
+                color: "#5B6472",
+              }}
+            >
               No active promise yet.
             </p>
 
             <input
               value={nextAction}
-              onChange={(e) =>
-                setNextAction(e.target.value)
+              onChange={(event) =>
+                setNextAction(
+                  event.target.value
+                )
               }
               placeholder="Next action"
               style={{
                 width: "100%",
                 padding: "12px",
-                boxSizing: "border-box",
-                marginBottom: "10px",
+                boxSizing:
+                  "border-box",
+                marginBottom:
+                  "10px",
+                border:
+                  "1px solid #D8D4CA",
+                borderRadius:
+                  "8px",
               }}
             />
 
             <input
               value={promiseOwner}
-              onChange={(e) =>
-                setPromiseOwner(e.target.value)
+              onChange={(event) =>
+                setPromiseOwner(
+                  event.target.value
+                )
               }
               placeholder="Owner"
               style={{
                 width: "100%",
                 padding: "12px",
-                boxSizing: "border-box",
-                marginBottom: "10px",
+                boxSizing:
+                  "border-box",
+                marginBottom:
+                  "10px",
+                border:
+                  "1px solid #D8D4CA",
+                borderRadius:
+                  "8px",
               }}
             />
 
             <input
               type="date"
               value={deadline}
-              onChange={(e) =>
-                setDeadline(e.target.value)
+              onChange={(event) =>
+                setDeadline(
+                  event.target.value
+                )
               }
               style={{
                 width: "100%",
                 padding: "12px",
-                boxSizing: "border-box",
-                marginBottom: "10px",
+                boxSizing:
+                  "border-box",
+                marginBottom:
+                  "10px",
+                border:
+                  "1px solid #D8D4CA",
+                borderRadius:
+                  "8px",
               }}
             />
 
             <button
+              type="button"
               onClick={savePromise}
               style={{
-                background: "#F2994A",
-                color: "#FFF",
+                background:
+                  "#F2994A",
+                color: "#FFFFFF",
                 border: "none",
-                padding: "12px 18px",
-                borderRadius: "8px",
-                fontWeight: "bold",
+                padding:
+                  "12px 18px",
+                borderRadius:
+                  "8px",
+                fontWeight:
+                  "bold",
+                cursor:
+                  "pointer",
               }}
             >
               Save Promise
@@ -413,7 +560,7 @@ export default function CaseDetailsPage({
       <section
         style={{
           marginTop: "18px",
-          background: "#FFF",
+          background: "#FFFFFF",
           padding: "24px",
           borderRadius: "12px",
           border: "1px solid #E4E1D8",
@@ -421,31 +568,48 @@ export default function CaseDetailsPage({
       >
         <h2>Case Timeline</h2>
 
-        {activities.map((activity, index) => (
-          <div
-            key={index}
-            style={{
-              padding: "14px 0",
-              borderBottom:
-                "1px solid #E4E1D8",
-            }}
-          >
-            <strong>{activity.person}</strong>
+        {activities.map(
+          (activity, index) => (
+            <div
+              key={index}
+              style={{
+                padding:
+                  "14px 0",
+                borderBottom:
+                  "1px solid #E4E1D8",
+              }}
+            >
+              <strong>
+                {activity.person}
+              </strong>
 
-            <p style={{ color: "#5B6472" }}>
-              {activity.text}
-            </p>
+              <p
+                style={{
+                  color:
+                    "#5B6472",
+                }}
+              >
+                {activity.text}
+              </p>
 
-            <small style={{ color: "#7A8494" }}>
-              {activity.time}
-            </small>
-          </div>
-        ))}
+              <small
+                style={{
+                  color:
+                    "#7A8494",
+                }}
+              >
+                {activity.time}
+              </small>
+            </div>
+          )
+        )}
 
         <textarea
           value={update}
-          onChange={(e) =>
-            setUpdate(e.target.value)
+          onChange={(event) =>
+            setUpdate(
+              event.target.value
+            )
           }
           placeholder="Add a case update..."
           rows={4}
@@ -453,20 +617,36 @@ export default function CaseDetailsPage({
             width: "100%",
             marginTop: "18px",
             padding: "12px",
-            boxSizing: "border-box",
+            boxSizing:
+              "border-box",
+            border:
+              "1px solid #D8D4CA",
+            borderRadius:
+              "8px",
+            resize:
+              "vertical",
+            fontFamily:
+              "Arial, sans-serif",
           }}
         />
 
         <button
+          type="button"
           onClick={addUpdate}
           style={{
             marginTop: "10px",
-            background: "#F2994A",
-            color: "#FFF",
+            background:
+              "#F2994A",
+            color: "#FFFFFF",
             border: "none",
-            padding: "12px 18px",
-            borderRadius: "8px",
-            fontWeight: "bold",
+            padding:
+              "12px 18px",
+            borderRadius:
+              "8px",
+            fontWeight:
+              "bold",
+            cursor:
+              "pointer",
           }}
         >
           Add Update
@@ -479,23 +659,34 @@ export default function CaseDetailsPage({
           background: "#FFF8EF",
           padding: "20px",
           borderRadius: "12px",
-          border: "1px solid #F2994A",
+          border:
+            "1px solid #F2994A",
         }}
       >
         <p
           style={{
             color: "#F2994A",
-            fontWeight: "bold",
+            fontWeight:
+              "bold",
           }}
         >
-          Arqelin AI · Follow-through insight
+          Arqelin AI · Follow-through
+          insight
         </p>
 
-        <p style={{ color: "#5B6472" }}>
-          This case requires structured
-          follow-through. Arqelin can track the
-          next action, owner, deadline, and
-          customer commitment.
+        <p
+          style={{
+            color: "#5B6472",
+          }}
+        >
+          This case requires
+          structured
+          follow-through.
+          Arqelin can track
+          the next action,
+          owner, deadline,
+          and customer
+          commitment.
         </p>
       </section>
     </main>
