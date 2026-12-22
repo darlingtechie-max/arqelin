@@ -9,6 +9,10 @@ import {
   getAllCases,
   type CaseItem,
 } from "@/lib/caseConversion";
+import { getCaseStatus } from "@/lib/caseStatus";
+
+const ASSIGNMENTS_KEY =
+  "arqelin_case_assignments";
 
 type DisplayCase = {
   id: string;
@@ -21,6 +25,37 @@ type DisplayCase = {
   activity: string;
 };
 
+function getStatusColor(status: string) {
+  if (status === "Resolved") {
+    return "#27AE60";
+  }
+
+  if (status === "In Progress") {
+    return "#2F80ED";
+  }
+
+  if (status === "Pending") {
+    return "#E0A800";
+  }
+
+  return "#D9534F";
+}
+
+function getValidCaseStatus(
+  status: string
+) {
+  if (
+    status === "Needs Attention" ||
+    status === "In Progress" ||
+    status === "Pending" ||
+    status === "Resolved"
+  ) {
+    return status;
+  }
+
+  return "Needs Attention";
+}
+
 const seedDisplayCases: DisplayCase[] =
   seedCases.map((caseItem) => ({
     id: caseItem.id,
@@ -28,14 +63,9 @@ const seedDisplayCases: DisplayCase[] =
     customer: caseItem.customer,
     priority: caseItem.priority,
     status: caseItem.status,
-    statusColor:
-      caseItem.status === "Resolved"
-        ? "#27AE60"
-        : caseItem.status === "In Progress"
-        ? "#2F80ED"
-        : caseItem.status === "Pending"
-        ? "#E0A800"
-        : "#D9534F",
+    statusColor: getStatusColor(
+      caseItem.status
+    ),
     owner: caseItem.owner,
     activity:
       caseItem.activities[
@@ -44,23 +74,23 @@ const seedDisplayCases: DisplayCase[] =
   }));
 
 function toDisplayCase(
-  caseItem: CaseItem
+  caseItem: CaseItem,
+  assignedOwner?: string,
+  savedStatus?: string
 ): DisplayCase {
+  const status =
+    savedStatus ??
+    getValidCaseStatus(caseItem.status);
+
   return {
     id: caseItem.id,
     subject: caseItem.subject,
     customer: caseItem.customer,
     priority: caseItem.priority,
-    status: caseItem.status,
-    statusColor:
-      caseItem.status === "Resolved"
-        ? "#27AE60"
-        : caseItem.status === "In Progress"
-        ? "#2F80ED"
-        : caseItem.status === "Pending"
-        ? "#E0A800"
-        : "#D9534F",
-    owner: caseItem.owner,
+    status,
+    statusColor: getStatusColor(status),
+    owner:
+      assignedOwner ?? caseItem.owner,
     activity:
       caseItem.activities[
         caseItem.activities.length - 1
@@ -236,8 +266,42 @@ export default function CasesPage() {
       seedCases as CaseItem[]
     );
 
+    let assignments: Record<string, string> =
+      {};
+
+    const storedAssignments =
+      window.localStorage.getItem(
+        ASSIGNMENTS_KEY
+      );
+
+    if (storedAssignments) {
+      try {
+        assignments = JSON.parse(
+          storedAssignments
+        );
+      } catch {
+        assignments = {};
+      }
+    }
+      
+      
+        
+      
+  
+
     setAllCases(
-      combinedCases.map(toDisplayCase)
+      combinedCases.map((caseItem) =>
+        toDisplayCase(
+          caseItem,
+          assignments[caseItem.id],
+          getCaseStatus(
+            caseItem.id,
+            getValidCaseStatus(
+              caseItem.status
+            )
+          )
+        )
+      )
     );
   }, []);
 

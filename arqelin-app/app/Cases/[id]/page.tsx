@@ -14,6 +14,15 @@ import {
   type CasePromise,
   type PromiseStatus,
 } from "@/lib/promises";
+import { getActiveMembers } from "@/lib/team";
+import {
+  getCaseStatus,
+  saveCaseStatus,
+  type CaseStatus,
+} from "@/lib/caseStatus";
+
+const ASSIGNMENTS_KEY =
+  "arqelin_case_assignments";
 
 export default function CaseDetailsPage({
   params,
@@ -25,7 +34,14 @@ export default function CaseDetailsPage({
   const [caseItem, setCaseItem] =
     useState<CaseItem | undefined>();
 
-  const [update, setUpdate] = useState("");
+  const [owner, setOwner] =
+    useState("Unassigned");
+
+  const [status, setStatus] =
+    useState<CaseStatus>("Needs Attention");
+
+  const [update, setUpdate] =
+    useState("");
 
   const [activities, setActivities] =
     useState<CaseItem["activities"]>([]);
@@ -52,18 +68,66 @@ export default function CaseDetailsPage({
     );
 
     setCaseItem(foundCase);
+
+    const fallbackStatus: CaseStatus =
+      foundCase?.status === "In Progress" ||
+      foundCase?.status === "Pending" ||
+      foundCase?.status === "Resolved" ||
+      foundCase?.status === "Needs Attention"
+        ? foundCase.status
+        : "Needs Attention";
+
+    setStatus(
+      getCaseStatus(
+        id,
+        fallbackStatus
+      )
+    );
+
     setActivities(
       foundCase?.activities ?? []
     );
 
-    setPromises(getCasePromises(id));
+    setPromises(
+      getCasePromises(id)
+    );
+
+    const stored =
+      window.localStorage.getItem(
+        ASSIGNMENTS_KEY
+      );
+
+    if (stored) {
+      try {
+        const saved =
+          JSON.parse(stored);
+
+        if (saved[id]) {
+          setOwner(saved[id]);
+          return;
+        }
+      } catch {
+        window.localStorage.removeItem(
+          ASSIGNMENTS_KEY
+        );
+      }
+    }
+
+    setOwner(
+      foundCase?.owner ?? "Unassigned"
+    );
   }, [id]);
 
   if (!caseItem) {
     return (
       <main
         style={{
+          minHeight: "100vh",
+          background: "#F7F5F0",
+          color: "#17233D",
           padding: "28px",
+          fontFamily:
+            "Arial, sans-serif",
         }}
       >
         <h1>Case not found</h1>
@@ -72,6 +136,8 @@ export default function CaseDetailsPage({
           href="/Cases"
           style={{
             color: "#F2994A",
+            textDecoration: "none",
+            fontWeight: "bold",
           }}
         >
           ← Back to Cases
@@ -82,7 +148,8 @@ export default function CaseDetailsPage({
 
   const activePromise =
     promises.find(
-      (item) => item.status === "Pending"
+      (item) =>
+        item.status === "Pending"
     ) ?? null;
 
   const hasHistory =
@@ -92,23 +159,67 @@ export default function CaseDetailsPage({
         item.status === "Overdue"
     );
 
-  function addUpdate() {
-    if (!update.trim()) return;
+  function assignOwner(
+    newOwner: string
+  ) {
+    setOwner(newOwner);
 
-    setActivities((current) => [
-      ...current,
-      {
-        person: "Support Team",
-        text: update.trim(),
-        time: new Date().toLocaleTimeString(
-          [],
-          {
-            hour: "numeric",
-            minute: "2-digit",
-          }
-        ),
-      },
-    ]);
+    const stored =
+      window.localStorage.getItem(
+        ASSIGNMENTS_KEY
+      );
+
+    let saved: Record<string, string> =
+      {};
+
+    if (stored) {
+      try {
+        saved = JSON.parse(stored);
+      } catch {
+        saved = {};
+      }
+    }
+
+    saved[id] = newOwner;
+
+    window.localStorage.setItem(
+      ASSIGNMENTS_KEY,
+      JSON.stringify(saved)
+    );
+  }
+
+  function changeStatus(
+    newStatus: CaseStatus
+  ) {
+    setStatus(newStatus);
+    saveCaseStatus(
+      id,
+      newStatus
+    );
+  }
+
+  function addUpdate() {
+    if (!update.trim()) {
+      return;
+    }
+
+    setActivities(
+      (current) => [
+        ...current,
+        {
+          person: "Support Team",
+          text: update.trim(),
+          time:
+            new Date().toLocaleTimeString(
+              [],
+              {
+                hour: "numeric",
+                minute: "2-digit",
+              }
+            ),
+        },
+      ]
+    );
 
     setUpdate("");
   }
@@ -127,8 +238,10 @@ export default function CaseDetailsPage({
     }
 
     const newPromise: CasePromise = {
-      nextAction: nextAction.trim(),
-      owner: promiseOwner.trim(),
+      nextAction:
+        nextAction.trim(),
+      owner:
+        promiseOwner.trim(),
       deadline,
       status: "Pending",
     };
@@ -143,7 +256,9 @@ export default function CaseDetailsPage({
       updatedPromises
     );
 
-    setPromises(updatedPromises);
+    setPromises(
+      updatedPromises
+    );
 
     setNextAction("");
     setPromiseOwner("");
@@ -171,7 +286,9 @@ export default function CaseDetailsPage({
       updatedPromises
     );
 
-    setPromises(updatedPromises);
+    setPromises(
+      updatedPromises
+    );
   }
 
   return (
@@ -181,7 +298,9 @@ export default function CaseDetailsPage({
         background: "#F7F5F0",
         color: "#17233D",
         padding: "28px",
-        fontFamily: "Arial, sans-serif",
+        fontFamily:
+          "Arial, sans-serif",
+        boxSizing: "border-box",
       }}
     >
       <Link
@@ -195,13 +314,15 @@ export default function CaseDetailsPage({
         ← Back to Cases
       </Link>
 
+      {/* CASE HEADER */}
       <section
         style={{
           marginTop: "24px",
           background: "#FFFFFF",
           padding: "24px",
           borderRadius: "12px",
-          border: "1px solid #E4E1D8",
+          border:
+            "1px solid #E4E1D8",
         }}
       >
         <small
@@ -212,14 +333,21 @@ export default function CaseDetailsPage({
           {caseItem.id}
         </small>
 
-        <h1>{caseItem.subject}</h1>
+        <h1
+          style={{
+            marginBottom: "8px",
+          }}
+        >
+          {caseItem.subject}
+        </h1>
 
         <p
           style={{
             color: "#5B6472",
           }}
         >
-          Customer: {caseItem.customer}
+          Customer:{" "}
+          {caseItem.customer}
         </p>
 
         <div
@@ -231,15 +359,18 @@ export default function CaseDetailsPage({
           }}
         >
           <PriorityBadge
-            priority={caseItem.priority}
+            priority={
+              caseItem.priority
+            }
           />
 
           <strong>
-            {caseItem.status}
+            Status: {status}
           </strong>
         </div>
       </section>
 
+      {/* CASE DETAILS + TAGS */}
       <section
         style={{
           display: "grid",
@@ -249,37 +380,171 @@ export default function CaseDetailsPage({
           marginTop: "18px",
         }}
       >
+        {/* CASE DETAILS */}
         <div
           style={{
             background: "#FFFFFF",
             padding: "20px",
             borderRadius: "12px",
-            border: "1px solid #E4E1D8",
+            border:
+              "1px solid #E4E1D8",
           }}
         >
           <h2>Case Details</h2>
 
           <p>
-            <strong>Customer:</strong>{" "}
+            <strong>
+              Customer:
+            </strong>{" "}
             {caseItem.customer}
           </p>
 
           <p>
-            <strong>Email:</strong>{" "}
+            <strong>
+              Email:
+            </strong>{" "}
             {caseItem.email}
           </p>
 
           <p>
-            <strong>Category:</strong>{" "}
+            <strong>
+              Category:
+            </strong>{" "}
             {caseItem.category}
           </p>
 
           <p>
-            <strong>Owner:</strong>{" "}
-            {caseItem.owner}
+            <strong>
+              Owner:
+            </strong>{" "}
+            {owner}
           </p>
 
-          <p>
+          {/* OWNER */}
+          <label
+            style={{
+              display: "block",
+              marginTop: "16px",
+              fontWeight: "bold",
+            }}
+          >
+            Assign Owner
+
+            <select
+              value={owner}
+              onChange={(event) =>
+                assignOwner(
+                  event.target.value
+                )
+              }
+              style={{
+                display: "block",
+                width: "100%",
+                marginTop: "7px",
+                padding: "12px",
+                border:
+                  "1px solid #D8D4CA",
+                borderRadius: "8px",
+                background:
+                  "#FFFFFF",
+                color: "#17233D",
+                boxSizing:
+                  "border-box",
+              }}
+            >
+              <option value="Unassigned">
+                Unassigned
+              </option>
+
+              {getActiveMembers().map(
+                (agent) => (
+                  <option
+                    key={agent.id}
+                    value={
+                      agent.name
+                    }
+                  >
+                    {agent.name} —{" "}
+                    {agent.status}
+                  </option>
+                )
+              )}
+            </select>
+          </label>
+
+          {/* STATUS */}
+          <div
+            style={{
+              marginTop: "18px",
+            }}
+          >
+            <p
+              style={{
+                marginBottom: "7px",
+              }}
+            >
+              <strong>
+                Status:
+              </strong>{" "}
+              {status}
+            </p>
+
+            <label
+              style={{
+                display: "block",
+                fontWeight: "bold",
+              }}
+            >
+              Update Status
+
+              <select
+                value={status}
+                onChange={(event) =>
+                  changeStatus(
+                    event.target
+                      .value as CaseStatus
+                  )
+                }
+                style={{
+                  display: "block",
+                  width: "100%",
+                  marginTop: "7px",
+                  padding: "12px",
+                  border:
+                    "1px solid #D8D4CA",
+                  borderRadius: "8px",
+                  background:
+                    "#FFFFFF",
+                  color: "#17233D",
+                  boxSizing:
+                    "border-box",
+                }}
+              >
+                <option value="Needs Attention">
+                  Needs Attention
+                </option>
+
+                <option value="In Progress">
+                  In Progress
+                </option>
+
+                <option value="Pending">
+                  Pending
+                </option>
+
+                <option value="Resolved">
+                  Resolved
+                </option>
+              </select>
+            </label>
+          </div>
+
+          {/* LINKED TICKET */}
+          <p
+            style={{
+              marginTop: "20px",
+            }}
+          >
             <strong>
               Linked Ticket:
             </strong>{" "}
@@ -287,6 +552,7 @@ export default function CaseDetailsPage({
               href={`/Tickets/${caseItem.linkedTicket}`}
               style={{
                 color: "#F2994A",
+                fontWeight: "bold",
               }}
             >
               {caseItem.linkedTicket}
@@ -294,53 +560,69 @@ export default function CaseDetailsPage({
           </p>
         </div>
 
+        {/* TAGS */}
         <div
           style={{
             background: "#FFFFFF",
             padding: "20px",
             borderRadius: "12px",
-            border: "1px solid #E4E1D8",
+            border:
+              "1px solid #E4E1D8",
           }}
         >
           <h2>Tags</h2>
 
-          {caseItem.tags.map((tag) => (
-            <span
-              key={tag}
-              style={{
-                display: "inline-block",
-                background: "#F1EFE9",
-                padding: "7px 10px",
-                borderRadius: "20px",
-                margin: "4px",
-                fontSize: "13px",
-              }}
-            >
-              {tag}
-            </span>
-          ))}
+          {caseItem.tags.map(
+            (tag) => (
+              <span
+                key={tag}
+                style={{
+                  display:
+                    "inline-block",
+                  background:
+                    "#F1EFE9",
+                  padding:
+                    "7px 10px",
+                  borderRadius:
+                    "20px",
+                  margin: "4px",
+                  fontSize:
+                    "13px",
+                }}
+              >
+                {tag}
+              </span>
+            )
+          )}
         </div>
       </section>
 
+      {/* PROMISE TRACKER */}
       <section
         style={{
           marginTop: "18px",
           background: "#FFF8EF",
           padding: "24px",
           borderRadius: "12px",
-          border: "1px solid #F2994A",
+          border:
+            "1px solid #F2994A",
         }}
       >
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
+            justifyContent:
+              "space-between",
             alignItems: "center",
             gap: "12px",
             flexWrap: "wrap",
           }}
         >
-          <h2 style={{ margin: 0 }}>
+          <h2
+            style={{
+              margin: 0,
+            }}
+          >
             Promise Tracker
           </h2>
 
@@ -349,16 +631,24 @@ export default function CaseDetailsPage({
               <button
                 type="button"
                 onClick={() =>
-                  setCreatingPromise(true)
+                  setCreatingPromise(
+                    true
+                  )
                 }
                 style={{
-                  background: "#F2994A",
-                  color: "#FFFFFF",
+                  background:
+                    "#F2994A",
+                  color:
+                    "#FFFFFF",
                   border: "none",
-                  padding: "10px 14px",
-                  borderRadius: "8px",
-                  fontWeight: "bold",
-                  cursor: "pointer",
+                  padding:
+                    "10px 14px",
+                  borderRadius:
+                    "8px",
+                  fontWeight:
+                    "bold",
+                  cursor:
+                    "pointer",
                 }}
               >
                 {hasHistory
@@ -368,13 +658,16 @@ export default function CaseDetailsPage({
             )}
         </div>
 
+        {/* ACTIVE PROMISE */}
         {activePromise && (
           <div
             style={{
               marginTop: "18px",
-              background: "#FFFFFF",
+              background:
+                "#FFFFFF",
               padding: "18px",
-              borderRadius: "10px",
+              borderRadius:
+                "10px",
               border:
                 "1px solid #E4E1D8",
             }}
@@ -389,28 +682,36 @@ export default function CaseDetailsPage({
               <strong>
                 Next action:
               </strong>{" "}
-              {activePromise.nextAction}
+              {
+                activePromise.nextAction
+              }
             </p>
 
             <p>
               <strong>
                 Owner:
               </strong>{" "}
-              {activePromise.owner}
+              {
+                activePromise.owner
+              }
             </p>
 
             <p>
               <strong>
                 Deadline:
               </strong>{" "}
-              {activePromise.deadline}
+              {
+                activePromise.deadline
+              }
             </p>
 
             <p>
               <strong>
                 Status:
               </strong>{" "}
-              {activePromise.status}
+              {
+                activePromise.status
+              }
             </p>
 
             <button
@@ -424,14 +725,21 @@ export default function CaseDetailsPage({
                 )
               }
               style={{
-                background: "#27AE60",
-                color: "#FFFFFF",
+                background:
+                  "#27AE60",
+                color:
+                  "#FFFFFF",
                 border: "none",
-                padding: "10px 14px",
-                borderRadius: "8px",
-                fontWeight: "bold",
-                marginRight: "8px",
-                cursor: "pointer",
+                padding:
+                  "10px 14px",
+                borderRadius:
+                  "8px",
+                fontWeight:
+                  "bold",
+                marginRight:
+                  "8px",
+                cursor:
+                  "pointer",
               }}
             >
               Mark Completed
@@ -448,13 +756,19 @@ export default function CaseDetailsPage({
                 )
               }
               style={{
-                background: "#D9534F",
-                color: "#FFFFFF",
+                background:
+                  "#D9534F",
+                color:
+                  "#FFFFFF",
                 border: "none",
-                padding: "10px 14px",
-                borderRadius: "8px",
-                fontWeight: "bold",
-                cursor: "pointer",
+                padding:
+                  "10px 14px",
+                borderRadius:
+                  "8px",
+                fontWeight:
+                  "bold",
+                cursor:
+                  "pointer",
               }}
             >
               Mark Overdue
@@ -462,6 +776,7 @@ export default function CaseDetailsPage({
           </div>
         )}
 
+        {/* NO PROMISE */}
         {!activePromise &&
           !creatingPromise &&
           !hasHistory && (
@@ -471,11 +786,12 @@ export default function CaseDetailsPage({
               }}
             >
               No active promise yet.
-              Click "+ Add Promise" to
-              create one.
+              Click "+ Add Promise"
+              to create one.
             </p>
           )}
 
+        {/* AFTER HISTORY */}
         {!activePromise &&
           !creatingPromise &&
           hasHistory && (
@@ -484,19 +800,23 @@ export default function CaseDetailsPage({
                 color: "#5B6472",
               }}
             >
-              There is no active promise.
-              You can create a new promise
-              using "+ New Promise".
+              There is no active
+              promise. You can create
+              a new promise using
+              "+ New Promise".
             </p>
           )}
 
+        {/* CREATE PROMISE */}
         {creatingPromise && (
           <div
             style={{
               marginTop: "18px",
-              background: "#FFFFFF",
+              background:
+                "#FFFFFF",
               padding: "18px",
-              borderRadius: "10px",
+              borderRadius:
+                "10px",
               border:
                 "1px solid #E4E1D8",
             }}
@@ -518,10 +838,12 @@ export default function CaseDetailsPage({
                 padding: "12px",
                 boxSizing:
                   "border-box",
-                marginBottom: "10px",
+                marginBottom:
+                  "10px",
                 border:
                   "1px solid #D8D4CA",
-                borderRadius: "8px",
+                borderRadius:
+                  "8px",
               }}
             />
 
@@ -538,18 +860,22 @@ export default function CaseDetailsPage({
                 padding: "12px",
                 boxSizing:
                   "border-box",
-                marginBottom: "10px",
+                marginBottom:
+                  "10px",
                 border:
                   "1px solid #D8D4CA",
-                borderRadius: "8px",
+                borderRadius:
+                  "8px",
               }}
             />
 
             <label
               style={{
                 display: "block",
-                fontWeight: "bold",
-                marginBottom: "10px",
+                fontWeight:
+                  "bold",
+                marginBottom:
+                  "10px",
               }}
             >
               Deadline
@@ -563,7 +889,8 @@ export default function CaseDetailsPage({
                   )
                 }
                 style={{
-                  display: "block",
+                  display:
+                    "block",
                   width: "100%",
                   padding: "12px",
                   boxSizing:
@@ -571,7 +898,8 @@ export default function CaseDetailsPage({
                   marginTop: "6px",
                   border:
                     "1px solid #D8D4CA",
-                  borderRadius: "8px",
+                  borderRadius:
+                    "8px",
                 }}
               />
             </label>
@@ -580,14 +908,21 @@ export default function CaseDetailsPage({
               type="button"
               onClick={savePromise}
               style={{
-                background: "#F2994A",
-                color: "#FFFFFF",
+                background:
+                  "#F2994A",
+                color:
+                  "#FFFFFF",
                 border: "none",
-                padding: "12px 18px",
-                borderRadius: "8px",
-                fontWeight: "bold",
-                cursor: "pointer",
-                marginRight: "8px",
+                padding:
+                  "12px 18px",
+                borderRadius:
+                  "8px",
+                fontWeight:
+                  "bold",
+                cursor:
+                  "pointer",
+                marginRight:
+                  "8px",
               }}
             >
               Save Promise
@@ -596,19 +931,27 @@ export default function CaseDetailsPage({
             <button
               type="button"
               onClick={() => {
-                setCreatingPromise(false);
+                setCreatingPromise(
+                  false
+                );
                 setNextAction("");
                 setPromiseOwner("");
                 setDeadline("");
               }}
               style={{
-                background: "#E4E1D8",
-                color: "#17233D",
+                background:
+                  "#E4E1D8",
+                color:
+                  "#17233D",
                 border: "none",
-                padding: "12px 18px",
-                borderRadius: "8px",
-                fontWeight: "bold",
-                cursor: "pointer",
+                padding:
+                  "12px 18px",
+                borderRadius:
+                  "8px",
+                fontWeight:
+                  "bold",
+                cursor:
+                  "pointer",
               }}
             >
               Cancel
@@ -616,6 +959,7 @@ export default function CaseDetailsPage({
           </div>
         )}
 
+        {/* PROMISE HISTORY */}
         {promises.length > 0 && (
           <div
             style={{
@@ -633,20 +977,26 @@ export default function CaseDetailsPage({
                   style={{
                     background:
                       "#FFFFFF",
-                    padding: "14px",
-                    borderRadius: "8px",
+                    padding:
+                      "14px",
+                    borderRadius:
+                      "8px",
                     border:
                       "1px solid #E4E1D8",
-                    marginTop: "10px",
+                    marginTop:
+                      "10px",
                   }}
                 >
                   <strong>
-                    Promise {index + 1}
+                    Promise{" "}
+                    {index + 1}
                   </strong>
 
                   <p>
                     Action:{" "}
-                    {item.nextAction}
+                    {
+                      item.nextAction
+                    }
                   </p>
 
                   <p>
@@ -659,11 +1009,7 @@ export default function CaseDetailsPage({
                     {item.deadline}
                   </p>
 
-                  <p
-                    style={{
-                      marginBottom: 0,
-                    }}
-                  >
+                  <p>
                     Status:{" "}
                     {item.status}
                   </p>
@@ -674,123 +1020,251 @@ export default function CaseDetailsPage({
         )}
       </section>
 
+      {/* CASE TIMELINE */}
       <section
         style={{
           marginTop: "18px",
-          background: "#FFFFFF",
+          background:
+            "#FFFFFF",
           padding: "24px",
-          borderRadius: "12px",
-          border: "1px solid #E4E1D8",
+          borderRadius:
+            "12px",
+          border:
+            "1px solid #E4E1D8",
         }}
       >
-        <h2>Case Timeline</h2>
+        <h2>
+          Case Timeline
+        </h2>
 
-        {activities.map(
-          (activity, index) => (
-            <div
-              key={index}
-              style={{
-                padding: "14px 0",
-                borderBottom:
-                  "1px solid #E4E1D8",
-              }}
-            >
-              <strong>
-                {activity.person}
-              </strong>
-
-              <p
-                style={{
-                  color: "#5B6472",
-                }}
-              >
-                {activity.text}
-              </p>
-
-              <small
-                style={{
-                  color: "#7A8494",
-                }}
-              >
-                {activity.time}
-              </small>
-            </div>
-          )
-        )}
-
-        <textarea
-          value={update}
-          onChange={(event) =>
-            setUpdate(
-              event.target.value
-            )
-          }
-          placeholder="Add a case update..."
-          rows={4}
+        <div
           style={{
-            width: "100%",
-            marginTop: "18px",
-            padding: "12px",
-            boxSizing: "border-box",
-            border:
-              "1px solid #D8D4CA",
-            borderRadius: "8px",
-            resize: "vertical",
-            fontFamily:
-              "Arial, sans-serif",
-          }}
-        />
-
-        <button
-          type="button"
-          onClick={addUpdate}
-          style={{
-            marginTop: "10px",
-            background: "#F2994A",
-            color: "#FFFFFF",
-            border: "none",
-            padding: "12px 18px",
-            borderRadius: "8px",
-            fontWeight: "bold",
-            cursor: "pointer",
+            display: "grid",
+            gap: "14px",
           }}
         >
-          Add Update
-        </button>
+          {activities.map(
+            (activity, index) => (
+              <div
+                key={index}
+                style={{
+                  borderLeft:
+                    "3px solid #F2994A",
+                  paddingLeft:
+                    "14px",
+                }}
+              >
+                <strong>
+                  {
+                    activity.person
+                  }
+                </strong>
+
+                <p
+                  style={{
+                    marginTop:
+                      "5px",
+                    marginBottom:
+                      "5px",
+                  }}
+                >
+                  {
+                    activity.text
+                  }
+                </p>
+
+                <small
+                  style={{
+                    color:
+                      "#7A8494",
+                  }}
+                >
+                  {
+                    activity.time
+                  }
+                </small>
+              </div>
+            )
+          )}
+        </div>
+
+        {/* ADD UPDATE */}
+        <div
+          style={{
+            marginTop: "24px",
+            paddingTop:
+              "20px",
+            borderTop:
+              "1px solid #E4E1D8",
+          }}
+        >
+          <h3>
+            Add Update
+          </h3>
+
+          <textarea
+            value={update}
+            onChange={(event) =>
+              setUpdate(
+                event.target.value
+              )
+            }
+            placeholder="Add a case update..."
+            rows={4}
+            style={{
+              width: "100%",
+              padding: "12px",
+              boxSizing:
+                "border-box",
+              border:
+                "1px solid #D8D4CA",
+              borderRadius:
+                "8px",
+              resize:
+                "vertical",
+              fontFamily:
+                "Arial, sans-serif",
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={addUpdate}
+            style={{
+              marginTop: "10px",
+              background:
+                "#F2994A",
+              color:
+                "#FFFFFF",
+              border: "none",
+              padding:
+                "12px 18px",
+              borderRadius:
+                "8px",
+              fontWeight:
+                "bold",
+              cursor:
+                "pointer",
+            }}
+          >
+            Add Update
+          </button>
+        </div>
       </section>
 
+      {/* ARQELIN AI */}
       <section
         style={{
           marginTop: "18px",
-          background: "#FFF8EF",
-          padding: "20px",
-          borderRadius: "12px",
-          border:
-            "1px solid #F2994A",
+          background:
+            "#17233D",
+          color:
+            "#FFFFFF",
+          padding: "24px",
+          borderRadius:
+            "12px",
         }}
       >
         <p
           style={{
             color: "#F2994A",
-            fontWeight: "bold",
+            fontWeight:
+              "bold",
+            fontSize: "13px",
+            marginBottom:
+              "8px",
           }}
         >
-          Arqelin AI · Follow-through
-          insight
+          ARQELIN AI
         </p>
+
+        <h2
+          style={{
+            marginTop: 0,
+          }}
+        >
+          Follow-through
+          Support
+        </h2>
 
         <p
           style={{
-            color: "#5B6472",
+            color:
+              "#D7DCE5",
+            lineHeight: 1.6,
           }}
         >
-          This case requires
-          structured follow-through.
-          Arqelin can track the
-          next action, owner,
-          deadline, and customer
-          commitment.
+          Arqelin AI can help identify
+          the next action, surface
+          missing information,
+          monitor promises, and
+          recommend when a case may
+          need escalation.
         </p>
+
+        <div
+          style={{
+            display: "grid",
+            gap: "10px",
+            marginTop: "18px",
+          }}
+        >
+          <div
+            style={{
+              background:
+                "rgba(255,255,255,0.06)",
+              padding: "14px",
+              borderRadius:
+                "8px",
+            }}
+          >
+            <strong>
+              Current case signal
+            </strong>
+
+            <p
+              style={{
+                marginBottom: 0,
+                color:
+                  "#D7DCE5",
+              }}
+            >
+              Review the case activity,
+              owner, status, and
+              promise history before
+              closing the case.
+            </p>
+          </div>
+
+          <div
+            style={{
+              background:
+                "rgba(255,255,255,0.06)",
+              padding: "14px",
+              borderRadius:
+                "8px",
+            }}
+          >
+            <strong>
+              Recommended
+              follow-through
+            </strong>
+
+            <p
+              style={{
+                marginBottom: 0,
+                color:
+                  "#D7DCE5",
+              }}
+            >
+              Keep ownership clear,
+              complete outstanding
+              actions, and record the
+              final resolution in the
+              timeline.
+            </p>
+          </div>
+        </div>
       </section>
     </main>
   );

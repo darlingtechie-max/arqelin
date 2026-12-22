@@ -1,10 +1,6 @@
 import type { Priority } from "@/lib/priority";
 
-export type CaseActivity = {
-  person: string;
-    text: string;
-      time: string;
-      };
+import type { Activity } from "@/lib/activity";
 
       export type CasePromise = {
           nextAction: string;
@@ -24,7 +20,7 @@ export type CaseActivity = {
                       owner: string;
                         linkedTicket: string;
                           tags: string[];
-                            activities: CaseActivity[];
+                            activities: Activity[];
                             };
 
                             export const cases: Case[] = [

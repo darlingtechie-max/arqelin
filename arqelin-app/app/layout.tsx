@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-
+import NotificationBell from "@/components/NotificationBell";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -181,7 +181,7 @@ export default function RootLayout({
                   gap: "18px",
                 }}
               >
-                <span>🔔</span>
+                <NotificationBell />
 
                 <button
                   style={{

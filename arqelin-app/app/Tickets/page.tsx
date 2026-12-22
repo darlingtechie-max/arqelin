@@ -1,6 +1,11 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import PriorityBadge from "@/components/PriorityBadge";
 import type { Priority } from "@/lib/priority";
+import { getAllTickets } from "@/lib/ticketStorage";
+import { readLocal } from "@/lib/localStorage";
 
 const tickets: {
   id: string;
@@ -109,7 +114,43 @@ function Stat({
 }
 
 export default function TicketsPage() {
-  return (
+    const ready = useSyncExternalStore(
+        () => () => {},
+            () => true,
+                () => false
+                  );
+
+                    const ticketStatuses = ready
+                        ? readLocal<Record<string, string>>(
+                                "arqelin_ticket_statuses",
+                                        {}
+                                              )
+                                                  : {};
+
+                                                    const tickets = (ready ? getAllTickets() : []).map(
+                                                        (ticket) => {
+                                                              const status =
+                                                                      ticketStatuses[ticket.id] ?? ticket.status;
+
+                                                                            return {
+                                                                                    ...ticket,
+                                                                                            status,
+                                                                                                    statusColor:
+                                                                                                              status === "Resolved"
+                                                                                                                          ? "#27AE60"
+                                                                                                                                      : status === "In Progress"
+                                                                                                                                                  ? "#F2994A"
+                                                                                                                                                              : status === "Pending"
+                                                                                                                                                                          ? "#828282"
+                                                                                                                                                                                      : "#2F80ED",
+                                                                                                                                                                                              activity:
+                                                                                                                                                                                                        ticket.activities.at(-1)?.time ??
+                                                                                                                                                                                                                  "No activity yet",
+                                                                                                                                                                                                                        };
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                              );
+
+                                                                                                                                                                                                                                return (
     <main
       style={{
         minHeight: "100vh",
@@ -144,11 +185,34 @@ export default function TicketsPage() {
           margin: "28px 0",
         }}
       >
-        <Stat number="24" label="Total tickets" />
-        <Stat number="8" label="Open" color="#2F80ED" />
-        <Stat number="6" label="In progress" color="#F2994A" />
-        <Stat number="7" label="Resolved" color="#27AE60" />
-        <Stat number="3" label="High priority" color="#D9534F" />
+        <Stat
+          number={String(tickets.length)}
+            label="Total tickets"
+            />
+
+            <Stat
+              number={String(tickets.filter(t => t.status === "Open").length)}
+                label="Open"
+                  color="#2F80ED"
+                  />
+
+                  <Stat
+                    number={String(tickets.filter(t => t.status === "In Progress").length)}
+                      label="In progress"
+                        color="#F2994A"
+                        />
+
+                        <Stat
+                          number={String(tickets.filter(t => t.status === "Resolved").length)}
+                            label="Resolved"
+                              color="#27AE60"
+                              />
+
+                              <Stat
+                                number={String(tickets.filter(t => t.status !== "Resolved" && (t.priority === "High" || t.priority === "Urgent")).length)}
+                                  label="High & urgent"
+                                    color="#D9534F"
+                                    />
       </section>
 
       <section>

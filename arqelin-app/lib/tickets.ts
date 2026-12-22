@@ -1,10 +1,5 @@
 import type { Priority } from "@/lib/priority";
-
-export type Activity = {
-  person: string;
-  text: string;
-  time: string;
-};
+import type { Activity } from "@/lib/activity";
 
 export type Ticket = {
   id: string;
